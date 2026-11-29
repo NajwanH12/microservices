@@ -1,19 +1,12 @@
+import { request } from './http'
 import { getCart } from './cartApi'
-import { getProduct, getProducts } from './productApi'
+import { getProduct } from './productApi'
 import { getProductReviews } from './reviewApi'
 
+// Daftar produk beserta ringkasan rating diambil melalui satu endpoint Gateway.
 export async function getProductsWithRating() {
-  const products = await getProducts()
-  return Promise.all(
-    products.map(async (product) => {
-      try {
-        const { summary } = await getProductReviews(product.id)
-        return { ...product, rating: summary }
-      } catch {
-        return { ...product, rating: null }
-      }
-    }),
-  )
+  const response = await request(import.meta.env.VITE_PRODUCT_URL, '/catalog')
+  return response.data
 }
 
 export async function getProductDetail(productId) {

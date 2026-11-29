@@ -1,0 +1,14 @@
+﻿# Dependencies and generated build output
+node_modules/
+**/node_modules/
+**/vendor/
+**/dist/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# Local verification screenshots
+/ecommerce-ui/gateway-verification.png
