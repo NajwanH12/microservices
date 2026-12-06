@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\CartItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class CartApiTest extends TestCase
@@ -12,6 +13,8 @@ class CartApiTest extends TestCase
 
     public function test_it_adds_and_increments_cart_items(): void
     {
+        Http::fake(['*' => Http::response(['data' => ['id' => 7]], 200)]);
+
         $payload = ['user_id' => 1, 'product_id' => 7, 'quantity' => 2];
 
         $this->postJson('/carts', $payload)
@@ -69,12 +72,15 @@ class CartApiTest extends TestCase
         $item = CartItem::create(['user_id' => 1, 'product_id' => 7, 'quantity' => 2]);
         CartItem::create(['user_id' => 1, 'product_id' => 8, 'quantity' => 3]);
 
-        $this->putJson("/carts/items/{$item->id}", ['quantity' => 5])
+        $headers = ['X-User-Id' => '1', 'X-User-Role' => 'customer'];
+
+        $this->withHeaders($headers)
+            ->putJson("/carts/items/{$item->id}", ['quantity' => 5])
             ->assertOk()
             ->assertJsonPath('data.quantity', 5);
 
-        $this->deleteJson("/carts/items/{$item->id}")->assertOk();
-        $this->deleteJson('/carts/1')
+        $this->withHeaders($headers)->deleteJson("/carts/items/{$item->id}")->assertOk();
+        $this->withHeaders($headers)->deleteJson('/carts/1')
             ->assertOk()
             ->assertJsonPath('data.deleted_items', 1);
 

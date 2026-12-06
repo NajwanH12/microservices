@@ -381,3 +381,28 @@ body { background: var(--canvas); color: var(--ink); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+
+/* ===== JWT LOGIN ===== */
+.navbar-user { display: flex; align-items: center; gap: 10px; padding: 7px 9px 7px 7px; border: 1px solid #49303f; border-radius: 13px; background: #1b121b; }
+.navbar-user-name { display: grid; gap: 2px; color: #ffe8f2; font-size: 12px; font-weight: 700; }
+.navbar-user-name small { color: #ff83bb; font-size: 9px; letter-spacing: .7px; text-transform: uppercase; }
+.logout-button, .login-nav-link { padding: 9px 13px; border: 1px solid #71405c; border-radius: 9px; color: #ffe8f2; background: #351c2d; text-decoration: none; font-size: 11px; font-weight: 800; }
+.logout-button:hover, .login-nav-link:hover { color: #fff; background: #54223f; }
+.login-page { display: grid; place-items: center; min-height: 60vh; }
+.login-card { width: min(100%, 440px); padding: 32px; border: 1px solid #392532; border-radius: 20px; background: #19121a; box-shadow: var(--shadow); }
+.login-card h1 { margin: 10px 0 7px; color: #fff0f6; font: 800 27px Manrope,sans-serif; }
+.login-description { margin: 0 0 22px; color: #b49eaa; font-size: 12px; line-height: 1.7; }
+.login-card .form { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.login-card .form button { width: 100%; }
+.login-demo-note { margin: 18px 0 0; color: #b49eaa; font-size: 10px; line-height: 1.6; }
+.alert-info { color: #e8d9ff; background: #30213f; border: 1px solid #594075; }
+@media (max-width: 650px) {
+  .navbar-user { margin-left: auto; gap: 6px; padding: 5px; }
+  .navbar-user-name { max-width: 92px; overflow-wrap: anywhere; font-size: 10px; }
+  .logout-button, .login-nav-link { padding: 8px 9px; font-size: 10px; }
+  .login-card { padding: 23px 18px; }
+}
+
+.danger-button { min-height: 44px; padding: 0 15px; border: 1px solid #8c314f; border-radius: 10px; color: #ffdce8; background: #4a1d30; font-size: 11px; font-weight: 800; }
+.danger-button:hover { background: #6a203e; }

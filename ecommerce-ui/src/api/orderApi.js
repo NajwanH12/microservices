@@ -1,6 +1,6 @@
 import { request } from './http'
 
-const BASE_URL = import.meta.env.VITE_ORDER_URL || 'http://localhost:3003'
+const BASE_URL = import.meta.env.VITE_ORDER_URL || import.meta.env.VITE_PRODUCT_URL
 
 export const createOrder = (userId) =>
   request(BASE_URL, '/orders', {

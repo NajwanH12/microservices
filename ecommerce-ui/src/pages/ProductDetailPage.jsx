@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
 import { getProductDetail } from '../api/aggregate'
 import { addToCart } from '../api/cartApi'
+import { deleteProduct } from '../api/productApi'
 import AsyncView from '../components/AsyncView'
 import ReviewForm from '../components/ReviewForm'
 import StarRating from '../components/StarRating'
@@ -9,16 +11,33 @@ import ProductImage from '../components/ProductImage'
 import { useAsync } from '../hooks/useAsync'
 import { describeError, formatRupiah } from '../utils/format'
 
-export default function ProductDetailPage({ userId }) {
+export default function ProductDetailPage() {
   const { id } = useParams()
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
   const { loading, data, error, reload } = useAsync(() => getProductDetail(id), [id])
   const [quantity, setQuantity] = useState('1')
   const [cartMessage, setCartMessage] = useState(null)
 
+  async function handleDelete() {
+    try {
+      await deleteProduct(id)
+      navigate('/')
+    } catch (err) {
+      setCartMessage({ type: 'error', text: describeError(err) })
+    }
+  }
+
   async function handleAddToCart() {
+    if (!user) {
+      navigate('/login', { state: { from: location.pathname } })
+      return
+    }
+
     const amount = Math.max(1, Number(quantity) || 1)
     try {
-      await addToCart(userId, Number(id), amount)
+      await addToCart(user.id, Number(id), amount)
       setCartMessage({ type: 'success', text: 'Produk berhasil dimasukkan ke keranjang.' })
     } catch (err) {
       setCartMessage({ type: 'error', text: describeError(err) })
@@ -58,6 +77,9 @@ export default function ProductDetailPage({ userId }) {
                   <button className="primary-button add-cart-button" type="button" disabled={Number(data.product.stock) <= 0} onClick={handleAddToCart}>
                     + Masukkan ke keranjang
                   </button>
+                  {user?.role === 'admin' && (
+                    <button className="danger-button" type="button" onClick={handleDelete}>Hapus produk</button>
+                  )}
                 </div>
                 {cartMessage && <p className={`alert alert-${cartMessage.type}`}>{cartMessage.text}</p>}
                 <div className="detail-assurance">
@@ -92,7 +114,7 @@ export default function ProductDetailPage({ userId }) {
                   {data.reviews.reviews.length === 0 && <li className="empty-review">Belum ada ulasan untuk produk ini.</li>}
                 </ul>
               ) : <p className="alert alert-error">Review tidak dapat dimuat saat ini.</p>}
-              <ReviewForm productId={Number(id)} userId={userId} onCreated={reload} />
+              <ReviewForm productId={Number(id)} onCreated={reload} />
             </section>
           </>
         )}

@@ -10,6 +10,7 @@ use App\Http\Requests\StoreOrderRequest;
 use App\Http\Resources\OrderResource;
 use App\Services\OrderService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -20,7 +21,12 @@ class OrderController extends Controller
     public function store(StoreOrderRequest $request): JsonResponse
     {
         try {
-            $order = $this->orderService->checkout($request->validated()['user_id']);
+            $userId = (int) $request->validated()['user_id'];
+            if ($denied = $this->denyIfNotOwner($request, $userId)) {
+                return $denied;
+            }
+
+            $order = $this->orderService->checkout($userId);
 
             return response()->json([
                 'message' => 'Pesanan berhasil dibuat',
@@ -35,10 +41,13 @@ class OrderController extends Controller
         }
     }
 
-    public function show(int $id): JsonResponse
+    public function show(Request $request, int $id): JsonResponse
     {
         try {
             $order = $this->orderService->getOrder($id);
+            if ($denied = $this->denyIfNotOwner($request, (int) $order->user_id)) {
+                return $denied;
+            }
 
             return response()->json([
                 'message' => 'Berhasil mengambil pesanan',
@@ -54,6 +63,10 @@ class OrderController extends Controller
     public function indexForUser(ListOrdersRequest $request, int $userId): JsonResponse
     {
         try {
+            if ($denied = $this->denyIfNotOwner($request, $userId)) {
+                return $denied;
+            }
+
             $orders = $this->orderService->getUserOrders(
                 $userId,
                 $request->validated()['status'] ?? null,
@@ -68,9 +81,14 @@ class OrderController extends Controller
         }
     }
 
-    public function pay(int $id): JsonResponse
+    public function pay(Request $request, int $id): JsonResponse
     {
         try {
+            $existingOrder = $this->orderService->getOrder($id);
+            if ($denied = $this->denyIfNotOwner($request, (int) $existingOrder->user_id)) {
+                return $denied;
+            }
+
             $order = $this->orderService->payOrder($id);
 
             return response()->json([
@@ -84,6 +102,18 @@ class OrderController extends Controller
         } catch (Throwable $exception) {
             return $this->serverErrorResponse($exception, 'membayar pesanan');
         }
+    }
+
+    private function denyIfNotOwner(Request $request, int $ownerId): ?JsonResponse
+    {
+        $userId = (int) $request->header('X-User-Id', 0);
+        $isAdmin = $request->header('X-User-Role') === 'admin';
+
+        if (! $isAdmin && $ownerId !== $userId) {
+            return response()->json(['message' => 'Pesanan ini bukan milikmu'], 403);
+        }
+
+        return null;
     }
 
     private function serviceUnavailableResponse(ServiceUnavailableException $exception): JsonResponse

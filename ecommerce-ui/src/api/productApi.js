@@ -7,3 +7,7 @@ export const getProducts = () =>
 
 export const getProduct = (id) =>
   request(BASE_URL, `/products/${id}`).then((res) => res.data)
+
+// Penghapusan produk hanya akan diizinkan Gateway untuk role admin.
+export const deleteProduct = (id) =>
+  request(BASE_URL, `/products/${id}`, { method: 'DELETE' })

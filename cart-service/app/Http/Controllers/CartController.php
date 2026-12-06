@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Exceptions\CartItemNotFoundException;
 use App\Exceptions\ProductNotFoundException;
 use App\Exceptions\ProductServiceUnavailableException;
+use App\Models\CartItem;
 use App\Http\Requests\AddCartItemRequest;
 use App\Http\Requests\UpdateCartItemRequest;
 use App\Services\CartService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -65,6 +67,10 @@ class CartController extends Controller
 
     public function update(UpdateCartItemRequest $request, int $id): JsonResponse
     {
+        if ($denied = $this->denyIfNotOwner($request, $id)) {
+            return $denied;
+        }
+
         try {
             $item = $this->cartService->updateQuantity(
                 $id,
@@ -82,8 +88,12 @@ class CartController extends Controller
         }
     }
 
-    public function destroy(int $id): JsonResponse
+    public function destroy(Request $request, int $id): JsonResponse
     {
+        if ($denied = $this->denyIfNotOwner($request, $id)) {
+            return $denied;
+        }
+
         try {
             $this->cartService->removeItem($id);
 
@@ -105,6 +115,23 @@ class CartController extends Controller
         } catch (Throwable $e) {
             return $this->errorResponse($e, 'mengosongkan keranjang');
         }
+    }
+
+    private function denyIfNotOwner(Request $request, int $id): ?JsonResponse
+    {
+        $item = CartItem::find($id);
+        if (! $item) {
+            return null;
+        }
+
+        $userId = (int) $request->header('X-User-Id', 0);
+        $isAdmin = $request->header('X-User-Role') === 'admin';
+
+        if (! $isAdmin && (int) $item->user_id !== $userId) {
+            return response()->json(['message' => 'Item ini bukan milikmu'], 403);
+        }
+
+        return null;
     }
 
     private function errorResponse(Throwable $e, string $action): JsonResponse

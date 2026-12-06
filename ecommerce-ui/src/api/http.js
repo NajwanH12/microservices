@@ -1,4 +1,11 @@
+import { tokenStore } from '../auth/tokenStore'
+
 const TIMEOUT_MS = 5000;
+
+let unauthorizedHandler = null
+export function setUnauthorizedHandler(handler) {
+  unauthorizedHandler = handler
+}
 
 export class ApiError extends Error {
   constructor(message, { status = 0, errors = null } = {}) {
@@ -9,8 +16,9 @@ export class ApiError extends Error {
   }
 }
 
-export async function request(baseUrl, path, { method = 'GET', body } = {}) {
+export async function request(baseUrl, path, { method = 'GET', body, auth = true } = {}) {
   const controller = new AbortController();
+  const token = auth ? tokenStore.get() : null;
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
   try {
@@ -19,12 +27,15 @@ export async function request(baseUrl, path, { method = 'GET', body } = {}) {
       headers: {
         Accept: 'application/json',
         ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: body ? JSON.stringify(body) : undefined,
       signal: controller.signal
     });
 
     const payload = await response.json().catch(() => null)
+
+    if (response.status === 401 && token) unauthorizedHandler?.()
 
     if (!response.ok) {
       throw new ApiError(payload?.message ?? `Permintaan gagal (${response.status})`, {

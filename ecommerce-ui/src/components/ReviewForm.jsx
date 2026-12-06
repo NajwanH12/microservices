@@ -1,8 +1,12 @@
 import { useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
 import { createReview } from '../api/reviewApi'
 import { describeError } from '../utils/format'
 
-export default function ReviewForm({ productId, userId, onCreated }) {
+export default function ReviewForm({ productId, onCreated }) {
+  const { user } = useAuth()
+  const location = useLocation()
   const [rating, setRating] = useState(5)
   const [comment, setComment] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -14,7 +18,7 @@ export default function ReviewForm({ productId, userId, onCreated }) {
     setError(null)
 
     try {
-      await createReview({ productId, userId, rating, comment })
+      await createReview({ productId, userId: user.id, rating, comment })
       setComment('')
       onCreated()
     } catch (err) {
@@ -24,9 +28,17 @@ export default function ReviewForm({ productId, userId, onCreated }) {
     }
   }
 
+  if (!user) {
+    return (
+      <p className="muted">
+        <Link to="/login" state={{ from: location.pathname }}>Masuk</Link> untuk menulis review.
+      </p>
+    )
+  }
+
   return (
     <form className="form" onSubmit={handleSubmit}>
-      <h3>Tulis review sebagai user {userId}</h3>
+      <h3>Tulis review sebagai {user.name}</h3>
       <label>
         Rating
         <select value={rating} onChange={(e) => setRating(Number(e.target.value))}>

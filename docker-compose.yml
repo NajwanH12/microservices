@@ -2,8 +2,6 @@ services:
   product-service:
     build:
       context: ./product_service
-    ports:
-      - "${PRODUCT_SERVICE_HOST_PORT:-3000}:3000"
     environment:
       DB_HOST: product-db
       DB_USER: appuser
@@ -34,8 +32,6 @@ services:
   cart-service:
     build:
       context: ./cart-service
-    ports:
-      - "${CART_SERVICE_HOST_PORT:-3001}:3001"
     environment:
       APP_ENV: local
       APP_KEY: ${CART_APP_KEY:-}
@@ -64,8 +60,6 @@ services:
       POSTGRES_DB: cartdb
       POSTGRES_USER: appuser
       POSTGRES_PASSWORD: ${CART_DB_PASSWORD:-apppassword}
-    ports:
-      - "${CART_DB_HOST_PORT:-5432}:5432"
     volumes:
       - cart-db-data:/var/lib/postgresql/data
     healthcheck:
@@ -77,8 +71,6 @@ services:
   order-service:
     build:
       context: ./order-service
-    ports:
-      - "${ORDER_SERVICE_HOST_PORT:-3003}:3003"
     environment:
       APP_ENV: local
       APP_KEY: ${ORDER_APP_KEY:-}
@@ -117,8 +109,6 @@ services:
       MYSQL_USER: appuser
       MYSQL_PASSWORD: ${ORDER_DB_PASSWORD:-apppassword}
       MYSQL_ROOT_PASSWORD: ${ORDER_DB_ROOT_PASSWORD:-rootpassword}
-    ports:
-      - "${ORDER_DB_HOST_PORT:-3307}:3306"
     volumes:
       - order-db-data:/var/lib/mysql
     healthcheck:
@@ -131,8 +121,6 @@ services:
   review-service:
     build:
       context: ./review-service
-    ports:
-      - "3002:3002"
     environment:
       HOST: 0.0.0.0
       PORT: 3002
@@ -162,6 +150,8 @@ services:
       PRODUCT_URL: http://product-service:3000
       CART_URL: http://cart-service:3001
       REVIEW_URL: http://review-service:3002
+      ORDER_URL: http://order-service:3003
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET belum diisi di file .env}
     depends_on:
       product-service:
         condition: service_started
@@ -169,14 +159,14 @@ services:
         condition: service_started
       review-service:
         condition: service_started
+      order-service:
+        condition: service_healthy
 
   review-db:
     image: mongo:7
     environment:
       MONGO_INITDB_ROOT_USERNAME: appuser
       MONGO_INITDB_ROOT_PASSWORD: apppassword
-    ports:
-      - "27017:27017"
     volumes:
       - review-db-data:/data/db
     healthcheck:
